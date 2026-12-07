@@ -1,13 +1,25 @@
-# Tekne  ve cift motorlu diferansiyel ayarlari
+# Tekne (Boat) ve cift motorlu diferansiyel (Skid-Steering)
 FRAME_CLASS 2
 SERVO1_FUNCTION 73
 SERVO3_FUNCTION 74
 SERVO1_REVERSED 0
 SERVO3_REVERSED 0
 
-# Simulasyon testleri icin temel guvenlik ve hiz ayarlari
+# Guvenlik, hiz ve pivot
 ARMING_CHECK 0
-CRUISE_SPEED 2.0
-CRUISE_THROTTLE 50
-WP_SPEED 2.0
+CRUISE_SPEED 3.5
+CRUISE_THROTTLE 75
+WP_SPEED 3.5
 WP_RADIUS 2.5
+WP_PIVOT_ANGLE 45
+WP_PIVOT_RATE 90
+
+# Donus 
+MOT_SLEWRATE 50
+ATC_STR_ACC_MAX 90
+ATC_STR_RAT_MAX 90
+ATC_STR_ANG_P 1.5
+ATC_STR_RAT_FF 0.14
+ATC_STR_RAT_P 0.0
+ATC_STR_RAT_I 0.0
+ATC_STR_RAT_D 0.0

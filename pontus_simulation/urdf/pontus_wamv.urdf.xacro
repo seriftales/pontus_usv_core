@@ -83,7 +83,7 @@
       <fdm_addr>127.0.0.1</fdm_addr>
       <fdm_port_in>9002</fdm_port_in>
 
-      <modelXYZToAirplaneXForwardZDown>0 0 0 3.141593 0 0</modelXYZToAirplaneXForwardZDown>
+      <modelXYZToAirplaneXForwardZDown>0 0 0 0 0 0</modelXYZToAirplaneXForwardZDown>
       <gazeboXYZToNED>0 0 0 3.141593 0 1.5708</gazeboXYZToNED>
 
       <imuName>wamv/imu_wamv_link::imu_wamv_sensor</imuName>
@@ -95,7 +95,7 @@
         <jointName>wamv/left_engine_propeller_joint</jointName>
         <cmd_topic>/wamv/thrusters/left/thrust</cmd_topic>
         <offset>-0.5</offset>
-        <multiplier>4700</multiplier>
+        <multiplier>1200</multiplier>
       </control>
 
       <!-- Sag Motor (ArduRover SERVO3 = Channel 2) -->
@@ -104,7 +104,7 @@
         <jointName>wamv/right_engine_propeller_joint</jointName>
         <cmd_topic>/wamv/thrusters/right/thrust</cmd_topic>
         <offset>-0.5</offset>
-        <multiplier>4700</multiplier>
+        <multiplier>1200</multiplier>
       </control>
     </plugin>
   </gazebo>
