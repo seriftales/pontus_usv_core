@@ -1,0 +1,25 @@
+cat << 'EOF' > ~/vrx_ws/src/pontus/.gitignore
+# ROS 2 build artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ArduPilot / SITL 
+eeprom.bin
+mav.parm
+mav.tlog*
+logs/
+terrain/
+
+# Model dosyaları ve IDE
+*.pt
+*.onnx
+*.engine
+.vscode/
+.idea/
+EOF
