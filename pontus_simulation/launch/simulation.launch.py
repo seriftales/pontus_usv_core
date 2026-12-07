@@ -12,6 +12,12 @@ def generate_launch_description():
         description='Yuklenecek Gazebo dunya adi (.sdf uzantisiz)'
     )
 
+    wamv_urdf_path = PathJoinSubstitution([
+        FindPackageShare('pontus_simulation'),
+        'urdf',
+        'pontus_wamv.urdf.xacro'
+    ])
+
     vrx_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             PathJoinSubstitution([
@@ -22,6 +28,7 @@ def generate_launch_description():
         ),
         launch_arguments={
             'world': LaunchConfiguration('world'),
+            'urdf': wamv_urdf_path,
         }.items()
     )
 
