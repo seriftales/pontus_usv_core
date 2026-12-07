@@ -1,0 +1,6 @@
+std_msgs/Header header
+float64 right_orange_distance
+float64 left_orange_distance
+float64 closest_yellow_distance
+bool is_yellow_on_right
+bool has_valid_data

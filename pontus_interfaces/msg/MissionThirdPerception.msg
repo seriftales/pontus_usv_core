@@ -1,0 +1,5 @@
+std_msgs/Header header
+bool target_detected
+float64 target_error_x
+float64 target_distance
+string detected_color
