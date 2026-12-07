@@ -1,0 +1,2 @@
+prepend-non-duplicate;GZ_SIM_RESOURCE_PATH;share/pontus_simulation/models
+prepend-non-duplicate;GZ_SIM_RESOURCE_PATH;share/pontus_simulation/worlds
