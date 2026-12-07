@@ -352,9 +352,7 @@
       <uri>https://fuel.gazebosim.org/1.0/openrobotics/models/ground_station</uri>
     </include>
 
-    <!-- ================================================================== -->
-    <!-- GOREV 1: ZIG-ZAG TURUNCU KORIDOR (P1 -> P2 -> P3 -> P4)            -->
-    <!-- ================================================================== -->
+    <!-- GOREV 1: ZIG-ZAG TURUNCU KORIDOR            -->
 
     <!-- Gorev 1 Ust (Sol) Turuncu Duvar -->
     <include>
@@ -413,7 +411,7 @@
       <uri>model://buoy_orange</uri>
     </include>
 
-    <!-- Gorev 1 Alt (Sag) Turuncu Duvar -->
+    <!-- Gorev 1 Alt Turuncu Duvar -->
     <include>
       <name>m1_right_1</name>
       <pose>-505.5 200.4 0.0 0 0 0</pose>
@@ -465,9 +463,7 @@
       <uri>model://buoy_orange</uri>
     </include>
 
-    <!-- ================================================================== -->
-    <!-- GOREV 2: DUZ TURUNCU KORIDOR + 6 SARI ENGEL (P4 -> P5)             -->
-    <!-- ================================================================== -->
+    <!-- GOREV 2: DUZ TURUNCU KORIDOR             -->
 
     <!-- Gorev 2 Ust Turuncu Duvar (Y = 254) -->
     <include>
@@ -501,7 +497,7 @@
       <uri>model://buoy_orange</uri>
     </include>
 
-    <!-- Gorev 2 Alt Turuncu Duvar (Y = 236) -->
+    <!-- Gorev 2 Alt Turuncu Duvar  -->
     <include>
       <name>m2_bottom_1</name>
       <pose>-417.0 236.0 0.0 0 0 0</pose>
@@ -528,7 +524,7 @@
       <uri>model://buoy_orange</uri>
     </include>
 
-    <!-- Gorev 2 Sari Engel Dubalari (6 adet sasirtmali dizilim) -->
+    <!-- Gorev 2 Sari Engel Dubalari  -->
     <include>
       <name>m2_yellow_1</name>
       <pose>-422.0 245.0 0.0 0 0 0</pose>
@@ -560,9 +556,8 @@
       <uri>model://buoy_yellow</uri>
     </include>
 
-    <!-- ================================================================== -->
-    <!-- GOREV 3: KAMIKAZE ANGAJMAN DUBALARI (P6 -> YESIL/KIRMIZI/MAVI -> P7) -->
-    <!-- ================================================================== -->
+    <!-- GOREV 3: KAMIKAZE ANGAJMAN DUBALARI -->
+
     <include>
       <name>m3_kamikaze_green</name>
       <pose>-405.0 200.0 0.0 0 0 0</pose>
