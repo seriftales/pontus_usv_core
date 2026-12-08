@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-import math
+from datetime import datetime
+from pathlib import Path
 import numpy as np
 import cv2
 from cv_bridge import CvBridge
@@ -13,29 +14,40 @@ from pontus_interfaces.msg import MissionSecondPerception, MissionThirdPerceptio
 from pontus_interfaces.srv import SetMode, SetTargetColor
 
 
+COLOR_BGR_MAP = {
+    'orange': (0, 140, 255),
+    'yellow': (0, 255, 255),
+    'red': (0, 0, 255),
+    'green': (0, 220, 0),
+    'blue': (255, 120, 0),
+}
+
+
 class PontusPerceptionNode(Node):
-    """ZED RGB-D akisindan 2. ve 3. gorev icin renk + derinlik cikartimi yapar."""
+    """ZED RGB-D akisindan 2. ve 3. gorev icin renk + derinlik cikartimi yapar ve video kaydeder."""
 
     def __init__(self) -> None:
         super().__init__('pontus_perception')
 
-        # Topic parametreleri
+        # Topic ve kayit parametreleri
         self.declare_parameter('rgb_topic', '/wamv/sensors/cameras/zed_camera_sensor/image_raw')
         self.declare_parameter('depth_topic', '/wamv/sensors/cameras/zed_camera_sensor/depth')
         self.declare_parameter('loop_rate_hz', 15.0)
+        self.declare_parameter('record_video', True)
+        self.declare_parameter('video_dir', str(Path.home() / 'vrx_ws/src/pontus/logs'))
 
-        # Mod ve hedef renk parametreleri (0: IDLE, 1: GOREV_1, 2: GOREV_2, 3: GOREV_3)
+        # Mod ve hedef renk parametreleri
         self.declare_parameter('active_mode', 0)
         self.declare_parameter('target_color', 'red')
 
-        # Goruntu kirpma ve mesafe sinirlari (metre)
+        # Goruntu kirpma ve mesafe sinirlari
         self.declare_parameter('roi_top_ratio', 0.20)
         self.declare_parameter('roi_bottom_ratio', 0.85)
         self.declare_parameter('min_valid_depth', 0.5)
         self.declare_parameter('max_valid_depth', 28.0)
         self.declare_parameter('min_contour_area', 35.0)
 
-        # HSV esikleri 
+        # HSV esikleri
         self.declare_parameter('orange_low', [5, 110, 90])
         self.declare_parameter('orange_high', [22, 255, 255])
 
@@ -48,7 +60,6 @@ class PontusPerceptionNode(Node):
         self.declare_parameter('blue_low', [92, 90, 60])
         self.declare_parameter('blue_high', [135, 255, 255])
 
-        # Kirmizi HSV 0/180 etrafinda iki aralikta bulunur
         self.declare_parameter('red_low1', [0, 110, 70])
         self.declare_parameter('red_high1', [10, 255, 255])
         self.declare_parameter('red_low2', [170, 110, 70])
@@ -59,6 +70,9 @@ class PontusPerceptionNode(Node):
         self.latest_rgb_stamp = None
         self.latest_depth: np.ndarray | None = None
         self.latest_depth_stamp = None
+
+        self.video_writer: cv2.VideoWriter | None = None
+        self.video_path: str | None = None
 
         sensor_qos = QoSProfile(
             reliability=ReliabilityPolicy.BEST_EFFORT,
@@ -87,6 +101,22 @@ class PontusPerceptionNode(Node):
         self.timer = self.create_timer(period, self._process_loop)
 
         self.get_logger().info('pontus_perception dugumu baslatildi.')
+
+    def _init_video_writer(self, width: int, height: int) -> None:
+        if self.video_writer is not None:
+            return
+        if not self.get_parameter('record_video').get_parameter_value().bool_value:
+            return
+
+        video_dir = Path(self.get_parameter('video_dir').get_parameter_value().string_value)
+        video_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        self.video_path = str(video_dir / f'camera_{stamp}.mp4')
+
+        fps = self.get_parameter('loop_rate_hz').get_parameter_value().double_value
+        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        self.video_writer = cv2.VideoWriter(self.video_path, fourcc, max(fps, 1.0), (width, height))
+        self.get_logger().info(f'Kamera kaydi baslatildi: {self.video_path}')
 
     def _rgb_callback(self, msg: Image) -> None:
         try:
@@ -166,7 +196,6 @@ class PontusPerceptionNode(Node):
         return mask
 
     def _extract_valid_depths(self, depth_img: np.ndarray, mask: np.ndarray) -> np.ndarray:
-        """Maskelenmis bolgeden 32FC1 icindeki gecerli (sonlu ve aralik icindeki) mesafeleri dondurur."""
         d_min = self.get_parameter('min_valid_depth').get_parameter_value().double_value
         d_max = self.get_parameter('max_valid_depth').get_parameter_value().double_value
 
@@ -185,12 +214,11 @@ class PontusPerceptionNode(Node):
 
     def _extract_detections(
         self, hsv: np.ndarray, depth_img: np.ndarray, color_name: str, min_area: float
-    ) -> list[tuple[float, float, float]]:
-        """Dondurulen liste elemanlari: (cx_norm [-1..1], median_distance_m, area_px)."""
+    ) -> list[tuple[float, float, float, tuple[int, int, int, int]]]:
         mask = self._get_color_mask(hsv, color_name)
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         width = float(hsv.shape[1])
-        detections: list[tuple[float, float, float]] = []
+        detections: list[tuple[float, float, float, tuple[int, int, int, int]]] = []
 
         for cnt in contours:
             area = float(cv2.contourArea(cnt))
@@ -207,79 +235,122 @@ class PontusPerceptionNode(Node):
             dist_m = float(np.median(depths))
             cx = x + w * 0.5
             cx_norm = ((cx / max(width, 1.0)) * 2.0) - 1.0
-            detections.append((cx_norm, dist_m, area))
+            detections.append((cx_norm, dist_m, area, (x, y, w, h)))
 
         return detections
+
+    def _draw_detections(
+        self,
+        frame: np.ndarray,
+        y_offset: int,
+        color_name: str,
+        detections: list[tuple[float, float, float, tuple[int, int, int, int]]],
+    ) -> None:
+        bgr = COLOR_BGR_MAP.get(color_name, (255, 255, 255))
+        for cx_norm, dist_m, area, (x, y, w, h) in detections:
+            y_abs = y + y_offset
+            cv2.rectangle(frame, (x, y_abs), (x + w, y_abs + h), bgr, 2)
+            label = f'{color_name.upper()} {dist_m:.1f}m | A:{int(area)} | x:{cx_norm:+.2f}'
+            cv2.putText(
+                frame,
+                label,
+                (x, max(y_abs - 6, 15)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.45,
+                bgr,
+                1,
+                cv2.LINE_AA,
+            )
 
     def _process_loop(self) -> None:
         if self.latest_rgb_bgr is None or self.latest_depth is None:
             return
 
-        mode = self.get_parameter('active_mode').get_parameter_value().integer_value
-        if mode not in (2, 3):
-            return
+        h_full, w_full = self.latest_rgb_bgr.shape[:2]
+        self._init_video_writer(w_full, h_full)
 
+        mode = self.get_parameter('active_mode').get_parameter_value().integer_value
+        target_color = self.get_parameter('target_color').get_parameter_value().string_value.strip().lower()
         top_r = self.get_parameter('roi_top_ratio').get_parameter_value().double_value
         bot_r = self.get_parameter('roi_bottom_ratio').get_parameter_value().double_value
         min_area = self.get_parameter('min_contour_area').get_parameter_value().double_value
 
-        h_full, w_full = self.latest_rgb_bgr.shape[:2]
         y0 = max(0, min(h_full - 1, int(h_full * top_r)))
         y1 = max(y0 + 1, min(h_full, int(h_full * bot_r)))
 
-        rgb_roi = self.latest_rgb_bgr[y0:y1, :]
-        depth_roi = self.latest_depth[y0:y1, :] if self.latest_depth.shape[:2] == (h_full, w_full) else self.latest_depth
-        hsv = cv2.cvtColor(rgb_roi, cv2.COLOR_BGR2HSV)
+        vis_frame = self.latest_rgb_bgr.copy()
+        cv2.line(vis_frame, (0, y0), (w_full, y0), (180, 180, 180), 1)
+        cv2.line(vis_frame, (0, y1), (w_full, y1), (180, 180, 180), 1)
 
-        stamp = self.latest_rgb_stamp if self.latest_rgb_stamp is not None else self.get_clock().now().to_msg()
+        hud_text = f'MODE: {mode} | TARGET: {target_color.upper()} | {datetime.now().strftime("%H:%M:%S")}'
+        cv2.putText(vis_frame, hud_text, (10, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2, cv2.LINE_AA)
 
-        if mode == 2:
-            msg2 = MissionSecondPerception()
-            msg2.header.stamp = stamp
-            msg2.header.frame_id = 'wamv/zed_camera_link'
-            msg2.right_orange_distance = -1.0
-            msg2.left_orange_distance = -1.0
-            msg2.closest_yellow_distance = -1.0
-            msg2.is_yellow_on_right = False
-            msg2.has_valid_data = False
+        if mode in (2, 3):
+            rgb_roi = self.latest_rgb_bgr[y0:y1, :]
+            depth_roi = self.latest_depth[y0:y1, :] if self.latest_depth.shape[:2] == (h_full, w_full) else self.latest_depth
+            hsv = cv2.cvtColor(rgb_roi, cv2.COLOR_BGR2HSV)
+            stamp = self.latest_rgb_stamp if self.latest_rgb_stamp is not None else self.get_clock().now().to_msg()
 
-            oranges = self._extract_detections(hsv, depth_roi, 'orange', min_area)
-            left_dists = [d for cx, d, _ in oranges if cx < 0.0]
-            right_dists = [d for cx, d, _ in oranges if cx >= 0.0]
+            if mode == 2:
+                msg2 = MissionSecondPerception()
+                msg2.header.stamp = stamp
+                msg2.header.frame_id = 'wamv/zed_camera_link'
+                msg2.right_orange_distance = -1.0
+                msg2.left_orange_distance = -1.0
+                msg2.closest_yellow_distance = -1.0
+                msg2.is_yellow_on_right = False
+                msg2.has_valid_data = False
 
-            if left_dists:
-                msg2.left_orange_distance = min(left_dists)
-            if right_dists:
-                msg2.right_orange_distance = min(right_dists)
+                oranges = self._extract_detections(hsv, depth_roi, 'orange', min_area)
+                self._draw_detections(vis_frame, y0, 'orange', oranges)
 
-            yellows = self._extract_detections(hsv, depth_roi, 'yellow', min_area)
-            if yellows:
-                closest_yellow = min(yellows, key=lambda item: item[1])
-                msg2.closest_yellow_distance = closest_yellow[1]
-                msg2.is_yellow_on_right = closest_yellow[0] >= 0.0
+                left_dists = [d for cx, d, _, _ in oranges if cx < 0.0]
+                right_dists = [d for cx, d, _, _ in oranges if cx >= 0.0]
+                if left_dists:
+                    msg2.left_orange_distance = min(left_dists)
+                if right_dists:
+                    msg2.right_orange_distance = min(right_dists)
 
-            msg2.has_valid_data = bool(left_dists or right_dists or yellows)
-            self.pub_m2.publish(msg2)
+                yellows = self._extract_detections(hsv, depth_roi, 'yellow', min_area)
+                self._draw_detections(vis_frame, y0, 'yellow', yellows)
 
-        elif mode == 3:
-            target_color = self.get_parameter('target_color').get_parameter_value().string_value.strip().lower()
-            msg3 = MissionThirdPerception()
-            msg3.header.stamp = stamp
-            msg3.header.frame_id = 'wamv/zed_camera_link'
-            msg3.target_detected = False
-            msg3.target_error_x = 0.0
-            msg3.target_distance = -1.0
-            msg3.detected_color = target_color
+                if yellows:
+                    closest_yellow = min(yellows, key=lambda item: item[1])
+                    msg2.closest_yellow_distance = closest_yellow[1]
+                    msg2.is_yellow_on_right = closest_yellow[0] >= 0.0
 
-            dets = self._extract_detections(hsv, depth_roi, target_color, min_area)
-            if dets:
-                # En yakin hedef dubayi sec
-                best = min(dets, key=lambda item: item[1])
-                msg3.target_detected = True
-                msg3.target_error_x = max(-1.0, min(1.0, best[0]))
-                msg3.target_distance = best[1]
+                msg2.has_valid_data = bool(left_dists or right_dists or yellows)
+                self.pub_m2.publish(msg2)
 
-            self.pub_m3.publish(msg3)
+            elif mode == 3:
+                msg3 = MissionThirdPerception()
+                msg3.header.stamp = stamp
+                msg3.header.frame_id = 'wamv/zed_camera_link'
+                msg3.target_detected = False
+                msg3.target_error_x = 0.0
+                msg3.target_distance = -1.0
+                msg3.detected_color = target_color
+
+                dets = self._extract_detections(hsv, depth_roi, target_color, min_area)
+                self._draw_detections(vis_frame, y0, target_color, dets)
+
+                if dets:
+                    best = min(dets, key=lambda item: item[1])
+                    msg3.target_detected = True
+                    msg3.target_error_x = max(-1.0, min(1.0, best[0]))
+                    msg3.target_distance = best[1]
+
+                self.pub_m3.publish(msg3)
+
+        if self.video_writer is not None:
+            self.video_writer.write(vis_frame)
+
+    def destroy_node(self) -> None:
+        if self.video_writer is not None:
+            self.video_writer.release()
+            self.video_writer = None
+            self.get_logger().info(f'Kamera kaydi kapatildi: {self.video_path}')
+        super().destroy_node()
 
 
 def main(args=None) -> None:
