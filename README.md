@@ -34,7 +34,7 @@ uçtan uca tamamlayabilen modüler bir İnsansız Deniz Aracı yazılım yığı
 
 ## Sistem Mimarisi 
 
-### 1. pontus_simulation — Sanal Deniz ve Tekne Ortamı:
+### 1. pontus_simulation — Sanal Deniz ve Tekne Ortamı
 
 **Araç ve Sensörler (urdf/):** WAM-V katamaran gövdesi üzerinde yalnızca görev kritik sensörler aktiftir: ZED RGB-D kamera (640x360, 15 Hz, ~110° FOV, 0.4–30 m derinlik), 100 Hz ENU IMU ve GPS.
 
