@@ -1,12 +1,22 @@
-# Pontus USV Core Sİmulation
+# Pontus USV Core Simulation
 
 Pontus , WAM-V 4.9m katamaran platformu üzerinde çalışan harici insan müdahalesi olmadan üç aşamalı deniz parkurunu 
 
-1. **Ara Nokta Takibi**
-2. **Engelli Koridor Slalomu**
-3. **Renk Seçimli Kamikaze Angajmanı** 
+1. **Nokta Takibi**
+2. **Engelli Koridor Parkuru**
+3. **Kamikaze Angajmanı** 
 
 uçtan uca tamamlayabilen modüler bir İnsansız Deniz Aracı yazılım yığınıdır.
+
+<img width="800" height="400" alt="pontus0" src="https://github.com/user-attachments/assets/b3c395e3-7f0e-4607-bb17-58cf106f163d" />
+<img width="800" height="400" alt="pontus1" src="https://github.com/user-attachments/assets/083c7088-d7a4-48b8-a119-6564a6271b00" />
+<img width="800" height="400" alt="pontus5" src="https://github.com/user-attachments/assets/56ce48c2-3f1f-4e0c-b5b2-cf86c012ac23" />
+<img width="800" height="400" alt="pontus4" src="https://github.com/user-attachments/assets/06247734-f0a4-4823-96dc-a52e9359c3ac" />
+<img width="800" height="400" alt="pontus3" src="https://github.com/user-attachments/assets/3599e882-16cd-4521-8554-6670e73546f5" />
+<img width="800" height="400" alt="pontus2" src="https://github.com/user-attachments/assets/21c7af53-0453-46f0-9135-af7954664c13" />
+
+
+
 
 
 **Bu proje Creatiny İnsansız Deniz Araçları yazılım ekibi bünyesinde çalışırken TEKNOFEST İnsansız Deniz Araçları yarışması için tasarladığımız sistemin simülasyon ortamına uyarlanmış halidir**
