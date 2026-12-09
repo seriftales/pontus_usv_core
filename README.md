@@ -149,7 +149,7 @@ source ~/.bashrc
 
 ```
 
-7.Kurulumu Doğrulayın:
+**7.Kurulumu Doğrulayın:**
 
 Terminale 'ros2' yazın.'command not found' hatası almadıysanız kurulum tamamlanmıştır.
 
