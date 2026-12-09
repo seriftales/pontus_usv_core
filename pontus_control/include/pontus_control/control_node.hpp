@@ -53,6 +53,9 @@ private:
   void publish_stop();
   void advance_mission_locked();
   void control_loop();
+  double mavros_timeout_sec_{5.0};
+  double perception_timeout_sec_{4.0};
+  bool failsafe_check_locked(const state_snapshot & snap, const rclcpp::Time & now);
 
   std::shared_ptr<async_logger> logger_;
   shared_state state_;
@@ -66,6 +69,7 @@ private:
   rclcpp::CallbackGroup::SharedPtr control_cb_group_;
   rclcpp::TimerBase::SharedPtr timer_;
 
+  rclcpp::Time last_connected_time_;
   rclcpp::Time mission_start_time_;
   rclcpp::Time run_start_time_;
   bool mission_timer_active_{false};
@@ -83,6 +87,7 @@ private:
   rclcpp::Client<mavros_msgs::srv::CommandBool>::SharedPtr cli_mavros_arm_;
   rclcpp::Client<pontus_interfaces::srv::SetMode>::SharedPtr cli_perception_mode_;
   rclcpp::Service<pontus_interfaces::srv::SetMode>::SharedPtr srv_control_mode_;
+  
 };
 
 }  // namespace pontus_control

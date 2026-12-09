@@ -57,8 +57,8 @@ class PontusPerceptionNode(Node):
         self.declare_parameter('green_low', [40, 80, 60])
         self.declare_parameter('green_high', [88, 255, 255])
 
-        self.declare_parameter('blue_low', [92, 90, 60])
-        self.declare_parameter('blue_high', [135, 255, 255])
+        self.declare_parameter('blue_low', [100, 165, 70])
+        self.declare_parameter('blue_high', [130, 255, 255])
 
         self.declare_parameter('red_low1', [0, 110, 70])
         self.declare_parameter('red_high1', [10, 255, 255])
@@ -241,6 +241,8 @@ class PontusPerceptionNode(Node):
                 continue
 
             x, y, w, h = cv2.boundingRect(cnt)
+            if w > width * 0.35 or (w > h * 1.5):
+                continue
             sub_mask = np.zeros_like(mask)
             sub_mask[y : y + h, x : x + w] = mask[y : y + h, x : x + w]
             depths = self._extract_valid_depths(depth_img, sub_mask)

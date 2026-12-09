@@ -18,6 +18,9 @@ control_node::control_node() : Node("pontus_control") {
   this->declare_parameter("origin_y", 0.0);
   this->declare_parameter("wp_acceptance_radius", 3.5);
   this->declare_parameter("log_dir", "logs");
+  mavros_timeout_sec_ = this->declare_parameter("watchdog_mavros_timeout_sec", 5.0);
+  perception_timeout_sec_ = this->declare_parameter("watchdog_perception_timeout_sec", 4.0);
+  last_connected_time_ = this->now();
 
   double origin_x = this->get_parameter("origin_x").as_double();
   double origin_y = this->get_parameter("origin_y").as_double();
@@ -284,6 +287,10 @@ void control_node::control_loop() {
   if (current_mode_ == mission_mode::idle || current_mode_ == mission_mode::bitis) {
     return;
   }
+  auto now = this->now();
+  if (failsafe_check_locked(snap, now)) {
+    return;
+  }
 
   if (!ensure_guided_and_armed(snap)) {
     return;
@@ -304,6 +311,44 @@ void control_node::control_loop() {
   if (active_mission->is_completed()) {
     advance_mission_locked();
   }
+}
+
+bool control_node::failsafe_check_locked(const state_snapshot & snap, const rclcpp::Time & now) {
+  if (snap.mavros_state.connected) {
+    last_connected_time_ = now;
+  } else if ((now - last_connected_time_).seconds() >= mavros_timeout_sec_) {
+    publish_stop();
+    current_mode_ = mission_mode::idle;
+    notify_perception_mode(0);
+    logger_->log("ERROR", "[FAILSAFE] MAVROS baglantisi koptu! Sistem IDLE moduna alindi.");
+    RCLCPP_ERROR(this->get_logger(), "[FAILSAFE] MAVROS baglantisi koptu! Sistem IDLE moduna alindi.");
+    return true;
+  }
+
+  // Algilama dugumu cokme kontrolu (Mod 2/3 basladiktan en az 3 sn sonra devreye girer)
+  if (mission_timer_active_ && (now - mission_start_time_).seconds() > 3.0) {
+    if (current_mode_ == mission_mode::gorev_2 &&
+        (!snap.has_m2 || (now - snap.m2_time).seconds() >= perception_timeout_sec_))
+    {
+      publish_stop();
+      current_mode_ = mission_mode::idle;
+      logger_->log("ERROR", "[FAILSAFE] Gorev 2 algilama akisi kesildi! Tekne durduruldu.");
+      RCLCPP_ERROR(this->get_logger(), "[FAILSAFE] Gorev 2 algilama akisi kesildi! Tekne durduruldu.");
+      return true;
+    }
+    if (current_mode_ == mission_mode::gorev_3 &&
+        (!snap.has_m3 || (now - snap.m3_time).seconds() >= perception_timeout_sec_))
+    {
+      publish_stop();
+      current_mode_ = mission_mode::idle;
+      logger_->log("ERROR", "[FAILSAFE] Gorev 3 algilama akisi kesildi! Tekne durduruldu.");
+      RCLCPP_ERROR(this->get_logger(), "[FAILSAFE] Gorev 3 algilama akisi kesildi! Tekne durduruldu.");
+      return true;
+    }
+  }
+
+  return false;
+
 }
 
 }  // namespace pontus_control

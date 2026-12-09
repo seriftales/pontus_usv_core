@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -e
 
-# paths 
+# paths
 WS_DIR="$HOME/vrx_ws"
 PONTUS_DIR="$WS_DIR/src/pontus"
 LOG_DIR="$PONTUS_DIR/logs"
 PARM_FILE="$PONTUS_DIR/pontus_simulation/config/pontus_sitl.parm"
+PERCEPTION_PARAMS="$PONTUS_DIR/pontus_perception/config/perception_params.yaml"
+CONTROL_PARAMS="$PONTUS_DIR/pontus_control/config/control_params.yaml"
 ARDUPILOT_DIR="$HOME/ardupilot"
 
 mkdir -p "$LOG_DIR"
@@ -34,7 +36,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 echo "=========================================="
-echo "  PONTUS Baslatiliyor..."
+echo "  PONTUS Simulation "
 echo "  Log dizini: $LOG_DIR"
 echo "=========================================="
 
@@ -49,7 +51,7 @@ until ros2 topic list 2>/dev/null | grep -q "^/clock$"; do
 done
 echo "      Gazebo hazir."
 
-# 2. ArduPilot SITL 
+# 2. ArduPilot SITL
 echo "[2/5] ArduPilot SITL baslatiliyor..."
 "$ARDUPILOT_DIR/Tools/autotest/sim_vehicle.py" \
   -v Rover \
@@ -61,7 +63,7 @@ echo "[2/5] ArduPilot SITL baslatiliyor..."
   --add-param-file="$PARM_FILE" \
   --out=udp:127.0.0.1:14550 \
   --out=udp:127.0.0.1:14551 \
-  --console > "$LOG_DIR/sitl_$STAMP.log" 2>&1 &
+  --mavproxy-args="--daemon" > "$LOG_DIR/sitl_$STAMP.log" 2>&1 &
 PIDS+=($!)
 
 sleep 5
@@ -79,7 +81,8 @@ echo "      MAVROS -> SITL baglantisi kuruldu."
 
 # 4. Algilama Dugumu (pontus_perception)
 echo "[4/5] pontus_perception baslatiliyor..."
-ros2 run pontus_perception perception_node > "$LOG_DIR/perception_$STAMP.log" 2>&1 &
+ros2 run pontus_perception perception_node --ros-args \
+  --params-file "$PERCEPTION_PARAMS" > "$LOG_DIR/perception_$STAMP.log" 2>&1 &
 PIDS+=($!)
 
 echo "      /pontus/perception/set_mode servisi bekleniyor..."
@@ -94,4 +97,6 @@ echo "      Gorevi baslatmak icin baska terminalde:"
 echo "      ros2 service call /pontus/control/set_mode pontus_interfaces/srv/SetMode \"{mode: 1}\""
 echo "------------------------------------------"
 
-ros2 run pontus_control control_node --ros-args -p log_dir:="$LOG_DIR"
+ros2 run pontus_control control_node --ros-args \
+  --params-file "$CONTROL_PARAMS" \
+  -p log_dir:="$LOG_DIR"
