@@ -530,6 +530,13 @@ ros2 service call /pontus/control/set_mode pontus_interfaces/srv/SetMode "{mode:
 
 ```
 
+### Script Olarak Başlatma 
+
+```bash
+
+~/vrx_ws/src/pontus/scripts/start_pontus.sh
+
+```
 ## Teknik Borçlar ve Gerçek Saha Operasyonları 
 
 **1.YKİ Üzerinden Dinamik Waypoint Tanımlama:** Mevcut simülasyon yapısında Görev 1 ara noktaları YAML dosyasından okunmaktadır. Gerçek yarışma ve saha operasyonlarında bu koordinatlar QGroundControl veya Mission Planner (YKİ) üzerinden canlı olarak araca yüklenmektedir.
