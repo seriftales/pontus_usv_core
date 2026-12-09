@@ -21,6 +21,8 @@ public:
   mission_1_waypoint(
     double origin_x,
     double origin_y,
+    const std::vector<double> & wp_x,
+    const std::vector<double> & wp_y,
     double wp_radius,
     std::shared_ptr<async_logger> logger);
 

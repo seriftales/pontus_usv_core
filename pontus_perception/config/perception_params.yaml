@@ -1,0 +1,10 @@
+pontus_perception:
+  ros__parameters:
+    target_color: 'blue'
+    loop_rate_hz: 15.0
+    record_video: true
+    roi_top_ratio: 0.20
+    roi_bottom_ratio: 0.85
+    min_valid_depth: 0.5
+    max_valid_depth: 28.0
+    min_contour_area: 35.0

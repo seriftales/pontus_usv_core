@@ -1,0 +1,34 @@
+pontus_control:
+  ros__parameters:
+    origin_x: 0.0
+    origin_y: 0.0
+    wp_acceptance_radius: 3.5
+
+    # Gorev 1: Waypoint listesi 
+    m1_waypoints_x: [-512.0, -487.0, -462.0, -437.0, -428.0]
+    m1_waypoints_y: [205.0, 240.0, 205.0, 240.0, 245.0]
+
+    # Gorev 2: Koridor ve engel kacisi 
+    m2_k_total: 10.0
+    m2_base_speed: 1.4
+    m2_min_avoid_speed: 0.7
+    m2_turn_gain: 0.015
+    m2_threshold: 11.0
+    m2_wall_guard_dist: 4.5
+    m2_geofence_start_x: -422.0
+    m2_corridor_min_y: 237.5
+    m2_corridor_max_y: 252.5
+    m2_weight_factor: 1.7
+    m2_smooth_factor: 0.25
+    m2_max_yaw_rate: 0.85
+    m2_exit_timeout_sec: 5.0
+
+    # Gorev 3: Kamikaze
+    m3_attack_speed: 2.8
+    m3_search_yaw_rate: 0.35
+    m3_kp_yaw: 0.8
+    m3_max_yaw_rate: 0.8
+    m3_hit_distance: 2.0
+    m3_align_tolerance: 0.08
+    m3_realign_threshold: 0.25
+

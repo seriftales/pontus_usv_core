@@ -22,6 +22,7 @@ struct mission_2_config {
   double smooth_factor{0.25};
   double max_yaw_rate{0.85};
   double exit_timeout_sec{5.0};
+  double geofence_start_x{-422.0};
 };
 
 class mission_2_corridor : public mission_base {

@@ -26,9 +26,13 @@ control_node::control_node() : Node("pontus_control") {
 
   logger_ = std::make_shared<async_logger>(log_dir);
   logger_->log("INFO", "pontus_control baslatildi. Log dosyasi: " + logger_->file_path());
+  auto m1_wp_x = this->declare_parameter<std::vector<double>>(
+    "m1_waypoints_x", {-512.0, -487.0, -462.0, -437.0, -428.0});
+  auto m1_wp_y = this->declare_parameter<std::vector<double>>(
+    "m1_waypoints_y", {205.0, 240.0, 205.0, 240.0, 245.0});
 
   missions_[static_cast<int32_t>(mission_mode::gorev_1)] =
-    std::make_unique<mission_1_waypoint>(origin_x, origin_y, wp_radius, logger_);
+    std::make_unique<mission_1_waypoint>(origin_x, origin_y, m1_wp_x, m1_wp_y, wp_radius, logger_);
 
   mission_2_config m2_cfg;
   m2_cfg.k_total = this->declare_parameter("m2_k_total", 10.0);
@@ -37,6 +41,7 @@ control_node::control_node() : Node("pontus_control") {
   m2_cfg.turn_gain = this->declare_parameter("m2_turn_gain", 0.015);
   m2_cfg.threshold = this->declare_parameter("m2_threshold", 11.0);
   m2_cfg.wall_guard_dist = this->declare_parameter("m2_wall_guard_dist", 4.5);
+  m2_cfg.geofence_start_x = this->declare_parameter("m2_geofence_start_x", -422.0);
   m2_cfg.corridor_min_y = this->declare_parameter("m2_corridor_min_y", 237.5);
   m2_cfg.corridor_max_y = this->declare_parameter("m2_corridor_max_y", 252.5);
   m2_cfg.weight_factor = this->declare_parameter("m2_weight_factor", 1.7);
@@ -166,7 +171,7 @@ void control_node::notify_perception_mode(int32_t mode) {
     return;
   }
   auto req = std::make_shared<pontus_interfaces::srv::SetMode::Request>();
-  req->mode = (mode == 2 || mode == 3) ? mode : 0;
+  req->mode = (mode == 2 || mode == 3 || mode == 4) ? mode : 0;
   cli_perception_mode_->async_send_request(req);
 }
 
@@ -264,9 +269,11 @@ void control_node::advance_mission_locked() {
     mission_timer_active_ = false;
     current_mode_ = mission_mode::bitis;
     publish_stop();
-    notify_perception_mode(0);
+    notify_perception_mode(4);
     logger_->log("INFO", "Tanimli gorevler tamamlandi. Durum -> BITIS.");
     RCLCPP_INFO(this->get_logger(), "Tanimli gorevler tamamlandi. Durum -> BITIS.");
+    std::this_thread::sleep_for(500ms);
+    rclcpp::shutdown();
   }
 }
 

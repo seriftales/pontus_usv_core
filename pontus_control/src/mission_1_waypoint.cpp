@@ -9,6 +9,8 @@ namespace pontus_control {
 mission_1_waypoint::mission_1_waypoint(
   double origin_x,
   double origin_y,
+  const std::vector<double> & wp_x,
+  const std::vector<double> & wp_y,
   double wp_radius,
   std::shared_ptr<async_logger> logger)
 : origin_x_(origin_x),
@@ -16,13 +18,10 @@ mission_1_waypoint::mission_1_waypoint(
   wp_radius_(wp_radius),
   logger_(std::move(logger))
 {
-waypoints_ = {
-    {"P1", -512.0, 205.0},
-    {"P2", -487.0, 240.0},
-    {"P3", -462.0, 205.0},
-    {"P4", -437.0, 240.0},
-    {"P5", -428.0, 245.0}
-  };
+size_t count = std::min(wp_x.size(), wp_y.size());
+  for (size_t i = 0; i < count; ++i) {
+    waypoints_.push_back({"P" + std::to_string(i + 1), wp_x[i], wp_y[i]});
+  }
 }
 
 void mission_1_waypoint::reset() {

@@ -36,7 +36,7 @@
         <update_rate>${update_rate}</update_rate>
         <visualize>false</visualize>
         <camera name="${name}">
-          <!-- ~110 derece yatay gorus acisi (ZED 2 benzeri) -->
+          <!-- ~110 derece yatay gorus acisi-->
           <horizontal_fov>1.91986</horizontal_fov>
           <image>
             <width>640</width>

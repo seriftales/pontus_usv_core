@@ -111,10 +111,10 @@ class PontusPerceptionNode(Node):
         video_dir = Path(self.get_parameter('video_dir').get_parameter_value().string_value)
         video_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        self.video_path = str(video_dir / f'camera_{stamp}.mp4')
+        self.video_path = str(video_dir / f'camera_{stamp}.avi')
 
         fps = self.get_parameter('loop_rate_hz').get_parameter_value().double_value
-        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+        fourcc = cv2.VideoWriter_fourcc(*'MJPG')
         self.video_writer = cv2.VideoWriter(self.video_path, fourcc, max(fps, 1.0), (width, height))
         self.get_logger().info(f'Kamera kaydi baslatildi: {self.video_path}')
 
@@ -141,17 +141,32 @@ class PontusPerceptionNode(Node):
             self.get_logger().warn(f'Derinlik donusum hatasi: {exc}')
 
     def _handle_set_mode(self, request: SetMode.Request, response: SetMode.Response) -> SetMode.Response:
-        valid_modes = {0: 'IDLE', 1: 'GOREV_1', 2: 'GOREV_2', 3: 'GOREV_3'}
+        valid_modes = {0: 'IDLE', 1: 'GOREV_1', 2: 'GOREV_2', 3: 'GOREV_3', 4: 'BITIS'}
         if request.mode not in valid_modes:
             response.success = False
-            response.message = f'Gecersiz mod: {request.mode}. Gecerli degerler: 0..3'
+            response.message = f'Gecersiz mod: {request.mode}. Gecerli degerler: 0..4'
             return response
 
         self.set_parameters([rclpy.parameter.Parameter('active_mode', rclpy.Parameter.Type.INTEGER, request.mode)])
         response.success = True
         response.message = f'Mod {valid_modes[request.mode]} ({request.mode}) olarak ayarlandi.'
         self.get_logger().info(response.message)
+
+        if request.mode == 4:
+            self._close_video()
+            self.create_timer(0.5, self._shutdown_node)
+
         return response
+    
+    def _close_video(self) -> None:
+        if self.video_writer is not None:
+            self.video_writer.release()
+            self.video_writer = None
+            print(f'[pontus_perception] Kamera kaydi kapatildi: {self.video_path}')
+
+    def _shutdown_node(self) -> None:
+        print('[pontus_perception] Gorevler tamamlandi, dugum kapatiliyor.')
+        rclpy.shutdown()
 
     def _handle_set_target_color(
         self, request: SetTargetColor.Request, response: SetTargetColor.Response
@@ -346,12 +361,8 @@ class PontusPerceptionNode(Node):
             self.video_writer.write(vis_frame)
 
     def destroy_node(self) -> None:
-        if self.video_writer is not None:
-            self.video_writer.release()
-            self.video_writer = None
-            self.get_logger().info(f'Kamera kaydi kapatildi: {self.video_path}')
+        self._close_video()
         super().destroy_node()
-
 
 def main(args=None) -> None:
     rclpy.init(args=args)

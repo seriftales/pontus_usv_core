@@ -38,7 +38,7 @@ control_command mission_2_corridor::step(const state_snapshot & state, const rcl
     return cmd;
   }
 
-  if (state.has_pose && state.local_x >= -422.0) {
+  if (state.has_pose && state.local_x >= cfg_.geofence_start_x) {
     if (state.local_y >= cfg_.corridor_max_y) {
       cmd.type = command_type::velocity;
       cmd.linear_x = 0.6;
