@@ -50,7 +50,7 @@ uçtan uca tamamlayabilen modüler bir İnsansız Deniz Aracı yazılım yığı
 
 ### 3. pontus_perception — Kamera ile Duba Bulma
 
-**İşleyiş (Sadece Görev 2 ve 3'te):**Görüntünün sadece su hattı kısmı kırpılır, renk ve boyut/şekil filtreleriyle su yansımaları elenir.Bulunan dubanın derinlik haritasından medyan mesafesi ve ekrandaki yatay konumu hesaplanıp yayınlanır.Kamera görüntüsü HUD yazılarıyla .avi olarak kaydedilir; görevler bitince kayıt kapatılıp düğüm kapanır.
+**İşleyiş (Sadece Görev 2 ve 3'te):** Görüntünün sadece su hattı kısmı kırpılır, renk ve boyut/şekil filtreleriyle su yansımaları elenir.Bulunan dubanın derinlik haritasından medyan mesafesi ve ekrandaki yatay konumu hesaplanıp yayınlanır.Kamera görüntüsü HUD yazılarıyla .avi olarak kaydedilir; görevler bitince kayıt kapatılıp düğüm kapanır.
 
 ### 4. pontus_control — Tekneyi Süren Beyin
 
@@ -530,7 +530,9 @@ ros2 service call /pontus/control/set_mode pontus_interfaces/srv/SetMode "{mode:
 
 ```
 
-### Script Olarak Başlatma 
+### Script Olarak Başlatma :
+
+Tüm operasyonu tek bir script ile başlatabilirsiniz
 
 ```bash
 
@@ -543,7 +545,7 @@ ros2 service call /pontus/control/set_mode pontus_interfaces/srv/SetMode "{mode:
 
 **2.İHA Destekli Hedef Renk Aktarımı:** Görev 3 hedef rengi simülasyonda YAML veya ROS 2 servisi üzerinden verilmektedir. Gerçek operasyon senaryosunda renk bilgisi, gemiden uzak bölgede keşif yapan ayrı bir İHA tarafından tespit edilip haberleşme linki üzerinden gemiye aktarılmaktadır.
 
-HSV Segmentasyonunun Işık Hassasiyeti: Klasik HSV ve geometrik filtreleme simülasyonda yüksek performans sunar; ancak gerçek deniz ortamında güneş parlaması ve değişen ışık koşullarında derin öğrenme tabanlı bir tespit modeline geçiş planlanmalıdır.
+**3.HSV Segmentasyonunun Işık Hassasiyeti:** Klasik HSV ve geometrik filtreleme simülasyonda yüksek performans sunar; ancak gerçek deniz ortamında güneş parlaması ve değişen ışık koşullarında derin öğrenme tabanlı bir tespit modeline geçiş planlanmalıdır.
 
 
 ## Ekip Arkadaşlarım 
